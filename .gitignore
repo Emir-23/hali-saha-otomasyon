@@ -1,0 +1,32 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.DotSettings.user
+
+## Secrets
+appsettings.Development.json
+**/secrets.json
+.env
+*.pfx
+
+## Build
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rtifacts/
+*.nupkg
+
+## OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+## Rider / VS Code
+.idea/
+.vscode/

@@ -12,6 +12,7 @@ public static class DbSeeder
     public static async Task SeedAsync(HaliSahaDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
+        await SchemaYamaAsync(db);
 
         if (!await db.Kullanicilar.AnyAsync())
         {
@@ -53,10 +54,62 @@ public static class DbSeeder
 
         if (!await db.Musteriler.AnyAsync())
         {
+            var musteriSifre = HashPassword("123456");
             db.Musteriler.AddRange(
-                new Musteri { AdSoyad = "Ahmet Yılmaz", Telefon = "05321112233", Email = "ahmet@mail.com" },
-                new Musteri { AdSoyad = "Mehmet Demir", Telefon = "05324445566" },
-                new Musteri { AdSoyad = "Can Öz", Telefon = "05327778899", Notlar = "Salı akşamları düzenli" });
+                new Musteri
+                {
+                    AdSoyad = "Burak Yılmaz",
+                    Telefon = "0532 418 92 10",
+                    Email = "burak.yilmaz@ornek.com",
+                    TakimAdi = "Yıldızlar FC",
+                    SifreHash = musteriSifre,
+                    SmsHatirlatma = true,
+                    BosSahaBildirim = true
+                },
+                new Musteri
+                {
+                    AdSoyad = "Ahmet Yılmaz",
+                    Telefon = "0532 111 22 33",
+                    Email = "ahmet@mail.com",
+                    SifreHash = musteriSifre
+                },
+                new Musteri
+                {
+                    AdSoyad = "Mehmet Demir",
+                    Telefon = "0532 444 55 66",
+                    SifreHash = musteriSifre
+                },
+                new Musteri
+                {
+                    AdSoyad = "Can Öz",
+                    Telefon = "0532 777 88 99",
+                    Notlar = "Salı akşamları düzenli",
+                    SifreHash = musteriSifre
+                });
+        }
+
+        await db.SaveChangesAsync();
+
+        // Mevcut müşterilere portal şifresi yoksa ata
+        foreach (var m in await db.Musteriler.Where(x => x.SifreHash == null || x.SifreHash == "").ToListAsync())
+        {
+            m.SifreHash = HashPassword("123456");
+            if (m.AdSoyad == "Ahmet Yılmaz" && string.IsNullOrEmpty(m.TakimAdi))
+                m.TakimAdi = "Yıldızlar FC";
+        }
+
+        if (!await db.Musteriler.AnyAsync(x => x.Telefon.Contains("418")))
+        {
+            db.Musteriler.Add(new Musteri
+            {
+                AdSoyad = "Burak Yılmaz",
+                Telefon = "0532 418 92 10",
+                Email = "burak.yilmaz@ornek.com",
+                TakimAdi = "Yıldızlar FC",
+                SifreHash = HashPassword("123456"),
+                SmsHatirlatma = true,
+                BosSahaBildirim = true
+            });
         }
 
         await db.SaveChangesAsync();
@@ -109,5 +162,19 @@ public static class DbSeeder
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(password));
         return Convert.ToHexString(bytes);
+    }
+
+    private static async Task SchemaYamaAsync(HaliSahaDbContext db)
+    {
+        await TryAlterAsync(db, "ALTER TABLE `Musteriler` ADD COLUMN `TakimAdi` varchar(120) NULL");
+        await TryAlterAsync(db, "ALTER TABLE `Musteriler` ADD COLUMN `SifreHash` varchar(128) NULL");
+        await TryAlterAsync(db, "ALTER TABLE `Musteriler` ADD COLUMN `SmsHatirlatma` tinyint(1) NOT NULL DEFAULT 1");
+        await TryAlterAsync(db, "ALTER TABLE `Musteriler` ADD COLUMN `BosSahaBildirim` tinyint(1) NOT NULL DEFAULT 1");
+    }
+
+    private static async Task TryAlterAsync(HaliSahaDbContext db, string sql)
+    {
+        try { await db.Database.ExecuteSqlRawAsync(sql); }
+        catch { /* kolon zaten var */ }
     }
 }

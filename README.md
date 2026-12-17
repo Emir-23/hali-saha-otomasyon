@@ -82,6 +82,7 @@ veya Visual Studio ile `HaliSahaOtomasyon.sln` dosyasını açın.
 - `try/catch` + `BusinessException`
 - Generic koleksiyonlar
 
-## DevExpress notu
+## DevExpress
 
-Dönem föyü DevExpress zorunlu kılıyor. Trial'ı projeye başladığınız haftaya yakın kurun (`devexpress.com/products/try`). Kurulumdan sonra GridControl / LayoutControl ile mevcut formlar zenginleştirilecek.
+Kurulu sürüm: **26.1.7** (yerel NuGet kaynağı).  
+UI formlarında `GridControl`, `XtraForm`, `SimpleButton`, `TextEdit`, `DateEdit` vb. kullanılıyor.

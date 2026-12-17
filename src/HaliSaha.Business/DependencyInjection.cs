@@ -9,13 +9,15 @@ public static class DependencyInjection
     public static IServiceCollection AddHaliSahaBusiness(this IServiceCollection services)
     {
         services.AddHttpClient<IGeminiAiService, GeminiAiService>();
-        services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<ISahaService, SahaService>();
-        services.AddScoped<IMusteriService, MusteriService>();
-        services.AddScoped<IRezervasyonService, RezervasyonService>();
-        services.AddScoped<IUrunService, UrunService>();
-        services.AddScoped<ISatisService, SatisService>();
-        services.AddScoped<IAnalizService, AnalizService>();
+        // Transient: her form/işlem kendi DbContext'ini alsın (WinForms eşzamanlı kullanım)
+        services.AddTransient<IAuthService, AuthService>();
+        services.AddTransient<ISahaService, SahaService>();
+        services.AddTransient<IMusteriService, MusteriService>();
+        services.AddTransient<IRezervasyonService, RezervasyonService>();
+        services.AddTransient<IUrunService, UrunService>();
+        services.AddTransient<ISatisService, SatisService>();
+        services.AddTransient<IKasaService, KasaService>();
+        services.AddTransient<IAnalizService, AnalizService>();
         return services;
     }
 }

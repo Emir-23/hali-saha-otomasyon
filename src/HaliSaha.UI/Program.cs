@@ -30,18 +30,32 @@ internal static class Program
 
         // XAMPP genelde MariaDB/MySQL 8.x; AutoDetect için sunucunun ayakta olması gerekir.
         var serverVersion = new MySqlServerVersion(new Version(8, 0, 36));
+        // WinForms: tek scope uzun yaşar; Scoped DbContext eşzamanlı sorguda çakışır.
         services.AddDbContext<HaliSahaDbContext>(options =>
-            options.UseMySql(conn, serverVersion));
+            options.UseMySql(conn, serverVersion), ServiceLifetime.Transient);
 
         services.AddHaliSahaBusiness();
         services.AddTransient<LoginForm>();
         services.AddTransient<MainForm>();
+        services.AddTransient<DashboardForm>();
         services.AddTransient<MusteriForm>();
         services.AddTransient<SahaForm>();
         services.AddTransient<UrunForm>();
         services.AddTransient<RezervasyonForm>();
         services.AddTransient<SatisForm>();
+        services.AddTransient<KasaForm>();
+        services.AddTransient<RaporForm>();
         services.AddTransient<AnalizForm>();
+        services.AddTransient<AyarlarForm>();
+        services.AddTransient<PersonelDashboardForm>();
+        services.AddTransient<HizliRezervasyonForm>();
+        services.AddTransient<MusteriLoginForm>();
+        services.AddTransient<MusteriShellForm>();
+        services.AddTransient<MusteriAnaSayfaForm>();
+        services.AddTransient<MusteriRezerveForm>();
+        services.AddTransient<MusteriRezervasyonlarimForm>();
+        services.AddTransient<MusteriSiparisForm>();
+        services.AddTransient<MusteriProfilForm>();
 
         using var provider = services.BuildServiceProvider();
 
@@ -70,8 +84,16 @@ internal static class Program
             if (login.ShowDialog() != DialogResult.OK)
                 return;
 
-            var main = scope.ServiceProvider.GetRequiredService<MainForm>();
-            Application.Run(main);
+            if (HaliSaha.UI.Helpers.Oturum.MusteriMi)
+            {
+                var shell = scope.ServiceProvider.GetRequiredService<MusteriShellForm>();
+                Application.Run(shell);
+            }
+            else
+            {
+                var main = scope.ServiceProvider.GetRequiredService<MainForm>();
+                Application.Run(main);
+            }
         }
     }
 }

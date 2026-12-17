@@ -15,8 +15,28 @@ public class GeminiAiService : IGeminiAiService
     public GeminiAiService(HttpClient http, IConfiguration configuration)
     {
         _http = http;
-        _apiKey = configuration["Gemini:ApiKey"];
+        _apiKey = OkuApiKey(configuration);
         _model = configuration["Gemini:Model"] ?? "gemini-2.0-flash";
+    }
+
+    private static string? OkuApiKey(IConfiguration configuration)
+    {
+        try
+        {
+            var local = Path.Combine(AppContext.BaseDirectory, "gemini-key.local.txt");
+            if (File.Exists(local))
+            {
+                var key = File.ReadAllText(local).Trim();
+                if (!string.IsNullOrWhiteSpace(key) && !key.Contains("BURAYA", StringComparison.OrdinalIgnoreCase))
+                    return key;
+            }
+        }
+        catch { /* ignore */ }
+
+        var cfg = configuration["Gemini:ApiKey"];
+        if (string.IsNullOrWhiteSpace(cfg) || cfg.Contains("BURAYA", StringComparison.OrdinalIgnoreCase))
+            return null;
+        return cfg;
     }
 
     public bool YapilandirilmisMi => !string.IsNullOrWhiteSpace(_apiKey) && _apiKey != "BURAYA_API_KEY";

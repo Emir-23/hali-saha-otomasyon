@@ -29,6 +29,17 @@ public class RezervasyonService : IRezervasyonService
         return q.OrderBy(x => x.Tarih).ThenBy(x => x.BaslangicSaati).ToListAsync();
     }
 
+    public Task<List<Rezervasyon>> MusteriyeGoreListeleAsync(int musteriId) =>
+        _db.Rezervasyonlar
+            .Include(x => x.Saha)
+            .Include(x => x.Musteri)
+            .Include(x => x.Odemeler)
+            .Include(x => x.Satislar).ThenInclude(s => s.Detaylar).ThenInclude(d => d.Urun)
+            .Where(x => x.MusteriId == musteriId)
+            .OrderByDescending(x => x.Tarih)
+            .ThenByDescending(x => x.BaslangicSaati)
+            .ToListAsync();
+
     public Task<Rezervasyon?> GetirAsync(int id) =>
         _db.Rezervasyonlar
             .Include(x => x.Saha)

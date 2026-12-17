@@ -1,50 +1,62 @@
+using DevExpress.XtraEditors;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
 using HaliSaha.Business.Interfaces;
 using HaliSaha.Data.Entities;
 using HaliSaha.UI.Helpers;
+using HaliSaha.UI.Theme;
 
 namespace HaliSaha.UI.Forms;
 
-public class SahaForm : Form
+public class SahaForm : XtraForm
 {
     private readonly ISahaService _service;
-    private readonly DataGridView _grid = new() { Dock = DockStyle.Fill, ReadOnly = true, AutoGenerateColumns = true, SelectionMode = DataGridViewSelectionMode.FullRowSelect };
-    private readonly TextBox _txtAd = new() { Width = 140 };
-    private readonly NumericUpDown _numUcret = new() { DecimalPlaces = 2, Maximum = 100000, Width = 100 };
-    private readonly TextBox _txtAciklama = new() { Width = 200 };
+    private readonly GridControl _grid;
+    private readonly GridView _view;
+    private readonly TextEdit _txtAd = new() { Width = 140 };
+    private readonly SpinEdit _numUcret = new() { Width = 100 };
+    private readonly TextEdit _txtAciklama = new() { Width = 200 };
     private int? _seciliId;
 
     public SahaForm(ISahaService service)
     {
         _service = service;
         Text = "Sahalar";
-        Width = 850;
-        Height = 500;
+        Width = 900;
+        Height = 520;
+        FormBorderStyle = FormBorderStyle.None;
+        NightPitchTheme.ApplyDarkForm(this);
+
+        (_grid, _view) = DxGrid.Olustur();
+        NightPitchTheme.StyleCardGrid(_grid, _view);
+        _numUcret.Properties.MinValue = 0;
+        _numUcret.Properties.MaxValue = 100000;
+        _numUcret.Properties.IsFloatValue = true;
+        _numUcret.Properties.EditMask = "n2";
 
         var ust = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 70, Padding = new Padding(8) };
-        ust.Controls.AddRange([
-            new Label { Text = "Ad", AutoSize = true, Padding = new Padding(0, 8, 0, 0) }, _txtAd,
-            new Label { Text = "Saatlik Ücret", AutoSize = true, Padding = new Padding(0, 8, 0, 0) }, _numUcret,
-            new Label { Text = "Açıklama", AutoSize = true, Padding = new Padding(0, 8, 0, 0) }, _txtAciklama
-        ]);
-
-        var btnKaydet = new Button { Text = "Kaydet", Width = 90 };
-        var btnPasif = new Button { Text = "Pasif Yap", Width = 90 };
-        var btnYenile = new Button { Text = "Yenile", Width = 90 };
+        var btnKaydet = new SimpleButton { Text = "Kaydet", Width = 90 };
+        var btnPasif = new SimpleButton { Text = "Pasif Yap", Width = 90 };
+        var btnYenile = new SimpleButton { Text = "Yenile", Width = 90 };
         btnKaydet.Click += async (_, _) => await KaydetAsync();
         btnPasif.Click += async (_, _) => await PasifAsync();
         btnYenile.Click += async (_, _) => await YukleAsync();
-        ust.Controls.AddRange([btnKaydet, btnPasif, btnYenile]);
 
-        _grid.CellClick += (_, e) =>
+        ust.Controls.AddRange([
+            new LabelControl { Text = "Ad", Padding = new Padding(0, 8, 0, 0) }, _txtAd,
+            new LabelControl { Text = "Saatlik Ücret", Padding = new Padding(0, 8, 0, 0) }, _numUcret,
+            new LabelControl { Text = "Açıklama", Padding = new Padding(0, 8, 0, 0) }, _txtAciklama,
+            btnKaydet, btnPasif, btnYenile
+        ]);
+
+        _view.FocusedRowChanged += (_, _) =>
         {
-            if (e.RowIndex < 0) return;
-            if (_grid.Rows[e.RowIndex].DataBoundItem is Saha s)
-            {
-                _seciliId = s.Id;
-                _txtAd.Text = s.Ad;
-                _numUcret.Value = s.SaatlikUcret;
-                _txtAciklama.Text = s.Aciklama ?? "";
-            }
+            var s = DxGrid.SeciliSatir<Saha>(_view);
+            if (s is null) return;
+            _seciliId = s.Id;
+            _txtAd.Text = s.Ad;
+            _numUcret.Value = s.SaatlikUcret;
+            _txtAciklama.Text = s.Aciklama ?? "";
         };
 
         Controls.Add(_grid);
@@ -53,7 +65,8 @@ public class SahaForm : Form
     }
 
     private async Task YukleAsync() =>
-        await UiHelpers.GuvenliCalistirAsync(async () => _grid.DataSource = await _service.ListeleAsync(false));
+        await UiHelpers.GuvenliCalistirAsync(async () =>
+            DxGrid.Bind(_grid, await _service.ListeleAsync(false)));
 
     private async Task KaydetAsync()
     {
